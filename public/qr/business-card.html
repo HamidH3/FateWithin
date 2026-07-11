@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<!--
+  InnerLight — printable business card template.
+  Open this file in a browser and print at 100% scale (no margins).
+  Card size: standard 85mm × 55mm, two-up with crop-friendly spacing.
+  The QR code is loaded from qr-code.svg in this folder — regenerate it
+  with `npm run qr:generate` after setting your production URL.
+-->
+<head>
+<meta charset="utf-8" />
+<title>InnerLight — Business Card</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: #f2ede3;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 10mm; padding: 12mm; color: #2B241D;
+  }
+  .card {
+    width: 85mm; height: 55mm; border-radius: 3mm;
+    padding: 6mm 7mm; display: flex; justify-content: space-between;
+    box-shadow: 0 1mm 4mm rgba(33,28,24,.15);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .front { background: #211C18; color: #FAF6EE; }
+  .back  { background: #FAF6EE; border: 0.4mm solid #C2A15E; }
+  .brand { font-size: 7mm; letter-spacing: 0.5mm; }
+  .brand .star { color: #C2A15E; }
+  .tag { margin-top: 2mm; font-size: 3mm; color: #D8BE8A; letter-spacing: 0.8mm; text-transform: uppercase; }
+  .front .details { margin-top: auto; font-size: 3mm; color: #e9dfce; line-height: 1.7; }
+  .col { display: flex; flex-direction: column; }
+  .qr { width: 24mm; height: 24mm; align-self: center; }
+  .back .col { justify-content: center; }
+  .back h2 { font-size: 4.5mm; font-weight: 500; }
+  .back p { margin-top: 2mm; font-size: 3mm; color: #7A6E5F; max-width: 42mm; line-height: 1.6; }
+  .hint { font-size: 3.2mm; color: #7A6E5F; max-width: 120mm; text-align: center; }
+  @media print { .hint { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+  <p class="hint">
+    Print at 100% scale. Replace the placeholder contact details below with
+    your own before printing. QR links to your website.
+  </p>
+
+  <!-- Front -->
+  <div class="card front">
+    <div class="col">
+      <p class="brand">InnerLight <span class="star">✦</span></p>
+      <p class="tag">Personalised face reading</p>
+      <div class="details">
+        hello@your-domain.com<br />
+        +44&nbsp;0000&nbsp;000000
+      </div>
+    </div>
+    <img class="qr" src="qr-code.svg" alt="QR code linking to the website" />
+  </div>
+
+  <!-- Back -->
+  <div class="card back">
+    <div class="col">
+      <h2>Your face carries a story.</h2>
+      <p>Scan the code, upload a clear photograph, and receive a reading written just for you.</p>
+    </div>
+    <img class="qr" src="qr-code.svg" alt="QR code linking to the website" />
+  </div>
+</body>
+</html>
