@@ -37,6 +37,17 @@ Dev admin login (seeded): username `admin123`, password `adminFatema_123`.
 **These are development credentials — change them before production**
 (see docs/ADMIN_GUIDE.md).
 
+## Post-deployment checklist
+
+Once the site is live, complete these steps:
+
+1. In your hosting platform, set the production environment variables from [.env](.env) (especially the database, auth secret, Resend, Cloudinary, PayPal, and the admin credentials).
+2. Create a real Zoom meeting in your Zoom account and copy the meeting join URL.
+3. Paste that full Zoom URL into the `ZOOM_MEETING_LINK` environment variable. This is the link customers will receive when an online meeting is confirmed.
+4. Redeploy the app so the new environment values are picked up.
+5. Test the booking flow end to end, including the online-meeting request and the confirmation email.
+6. If you change your Zoom meeting to a different link later, update `ZOOM_MEETING_LINK` again. You do not need to change it every time unless you create a new meeting link.
+
 ## Documentation
 
 - [Installation Guide](docs/INSTALLATION.md)

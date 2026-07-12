@@ -27,7 +27,7 @@ export async function createOrder(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { aboutYou, paymentMethod, uploadId } = parsed.data;
+  const { aboutYou, paymentMethod, uploadId, meetingRequested, meetingRequestedAt } = parsed.data;
 
   // The upload must exist, belong to this user, and be unused.
   const upload = await prisma.upload.findFirst({
@@ -48,12 +48,69 @@ export async function createOrder(input: unknown): Promise<ActionResult> {
     },
   });
 
+  if (meetingRequested && meetingRequestedAt) {
+    const requestedAt = new Date(meetingRequestedAt);
+    if (!Number.isNaN(requestedAt.getTime())) {
+      await prisma.onlineMeeting.create({
+        data: {
+          orderId: order.id,
+          requestedAt,
+          proposedAt: requestedAt,
+          status: "PENDING",
+        },
+      });
+    }
+  }
+
   if (session.user.email) {
     void sendPaymentReceivedEmail(session.user.email, order.id, paymentMethod);
   }
 
   revalidatePath("/dashboard");
   return { ok: true, orderId: order.id };
+}
+
+export async function respondToMeetingProposal(orderId: string, accept: boolean): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: "Please sign in first." };
+
+  const meeting = await prisma.onlineMeeting.findUnique({
+    where: { orderId },
+    include: { order: true },
+  });
+
+  if (!meeting) return { ok: false, error: "Meeting request not found." };
+  if (meeting.order.userId !== session.user.id) {
+    return { ok: false, error: "You are not allowed to respond to this meeting request." };
+  }
+  if (meeting.status !== "PROPOSED") {
+    return { ok: false, error: "There is no proposed time to respond to." };
+  }
+
+  await prisma.onlineMeeting.update({
+    where: { orderId },
+    data: {
+      status: accept ? "CONFIRMED" : "PENDING",
+      customerAccepted: accept,
+      confirmedAt: accept ? new Date() : null,
+    },
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function acceptMeetingProposalAction(formData: FormData): Promise<void> {
+  const orderId = formData.get("orderId")?.toString();
+  if (!orderId) return;
+  await respondToMeetingProposal(orderId, true);
+}
+
+export async function declineMeetingProposalAction(formData: FormData): Promise<void> {
+  const orderId = formData.get("orderId")?.toString();
+  if (!orderId) return;
+  await respondToMeetingProposal(orderId, false);
 }
 
 /** Update the signed-in customer's profile (name, biography). */

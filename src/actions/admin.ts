@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { deleteImage } from "@/lib/cloudinary";
 import {
   sendPaymentConfirmedEmail,
+  sendMeetingConfirmedEmail,
   sendReadingCompletedEmail,
 } from "@/lib/email";
 import type { ActionResult } from "./orders";
@@ -68,6 +69,91 @@ export async function completeReading(orderId: string): Promise<ActionResult> {
 }
 
 /** Delete a customer, their Cloudinary images, and all related records. */
+export async function confirmMeeting(orderId: string): Promise<ActionResult> {
+  if (!(await requireAdmin())) return { ok: false, error: "Unauthorised" };
+
+  const meeting = await prisma.onlineMeeting.findUnique({
+    where: { orderId },
+    include: { order: { include: { user: true } } },
+  });
+  if (!meeting) return { ok: false, error: "Meeting request not found" };
+
+  await prisma.onlineMeeting.update({
+    where: { orderId },
+    data: { status: "CONFIRMED", confirmedAt: new Date(), customerAccepted: true },
+  });
+
+  const zoomLink = process.env.ZOOM_MEETING_LINK;
+  if (zoomLink) {
+    const rawTime = meeting.proposedAt ?? meeting.requestedAt;
+    const meetingTime = new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(rawTime);
+    void sendMeetingConfirmedEmail(meeting.order.user.email, meeting.order.id, meetingTime, zoomLink);
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function denyMeeting(orderId: string): Promise<ActionResult> {
+  if (!(await requireAdmin())) return { ok: false, error: "Unauthorised" };
+
+  const meeting = await prisma.onlineMeeting.findUnique({ where: { orderId } });
+  if (!meeting) return { ok: false, error: "Meeting request not found" };
+
+  await prisma.onlineMeeting.update({
+    where: { orderId },
+    data: { status: "DENIED", confirmedAt: null, customerAccepted: false },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function proposeMeetingTime(orderId: string, proposedAt: string): Promise<ActionResult> {
+  if (!(await requireAdmin())) return { ok: false, error: "Unauthorised" };
+
+  const parsed = new Date(proposedAt);
+  if (Number.isNaN(parsed.getTime())) {
+    return { ok: false, error: "Please choose a valid date and time." };
+  }
+
+  const meeting = await prisma.onlineMeeting.findUnique({ where: { orderId } });
+  if (!meeting) return { ok: false, error: "Meeting request not found" };
+
+  await prisma.onlineMeeting.update({
+    where: { orderId },
+    data: { status: "PROPOSED", proposedAt: parsed, customerAccepted: null },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function confirmMeetingAction(formData: FormData): Promise<void> {
+  const orderId = formData.get("orderId")?.toString();
+  if (!orderId) return;
+  await confirmMeeting(orderId);
+}
+
+export async function denyMeetingAction(formData: FormData): Promise<void> {
+  const orderId = formData.get("orderId")?.toString();
+  if (!orderId) return;
+  await denyMeeting(orderId);
+}
+
+export async function proposeMeetingTimeAction(formData: FormData): Promise<void> {
+  const orderId = formData.get("orderId")?.toString();
+  const proposedAt = formData.get("proposedAt")?.toString();
+  if (!orderId || !proposedAt) return;
+  await proposeMeetingTime(orderId, proposedAt);
+}
+
 export async function deleteUser(userId: string): Promise<ActionResult> {
   const session = await requireAdmin();
   if (!session) return { ok: false, error: "Unauthorised" };

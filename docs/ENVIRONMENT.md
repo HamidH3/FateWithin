@@ -14,6 +14,7 @@ Copy `.env.example` → `.env` and fill in every value.
 | `RESEND_API_KEY` | ✅* | Resend dashboard. If missing, emails are skipped with a console warning (dev-friendly). |
 | `EMAIL_FROM` | ✅ | Verified sender, e.g. `InnerLight <hello@your-domain.com>`. |
 | `CONTACT_INBOX` | ✅ | Where contact-form messages are delivered. |
+| `ZOOM_MEETING_LINK` | optional | A Zoom meeting link to include when an online meeting is confirmed. |
 | `NEXT_PUBLIC_PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | ✅ | PayPal developer dashboard REST app. |
 | `PAYPAL_ENV` | ✅ | `sandbox` or `live`. |
 | `STRIPE_SECRET_KEY` | optional | Enables the card option when set; hidden when empty. |

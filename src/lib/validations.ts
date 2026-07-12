@@ -29,18 +29,38 @@ export const contactSchema = z.object({
 });
 export type ContactInput = z.infer<typeof contactSchema>;
 
-export const bookingSchema = z.object({
-  aboutYou: z
-    .string()
-    .trim()
-    .min(20, "Please share at least a few sentences about yourself")
-    .max(3000),
-  disclaimerAccepted: z.literal(true, {
-    errorMap: () => ({ message: "Please read and accept the disclaimer" }),
-  }),
-  paymentMethod: z.enum(["PAYPAL", "BANK_TRANSFER", "STRIPE", "WISE", "ZELLE"]),
-  uploadId: z.string().min(1, "Please upload a clear photograph first"),
-});
+export const bookingSchema = z
+  .object({
+    aboutYou: z
+      .string()
+      .trim()
+      .min(20, "Please share at least a few sentences about yourself")
+      .max(3000),
+    disclaimerAccepted: z.literal(true, {
+      errorMap: () => ({ message: "Please read and accept the disclaimer" }),
+    }),
+    paymentMethod: z.enum(["PAYPAL", "BANK_TRANSFER", "STRIPE", "WISE", "ZELLE"]),
+    uploadId: z.string().min(1, "Please upload a clear photograph first"),
+    meetingRequested: z.boolean().default(false),
+    meetingRequestedAt: z.string().trim().optional().or(z.literal("")),
+  })
+  .superRefine((data, ctx) => {
+    if (data.meetingRequested && !data.meetingRequestedAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["meetingRequestedAt"],
+        message: "Please choose a date and time for the online meeting",
+      });
+    }
+
+    if (data.meetingRequestedAt && Number.isNaN(Date.parse(data.meetingRequestedAt))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["meetingRequestedAt"],
+        message: "Please choose a valid date and time",
+      });
+    }
+  });
 export type BookingInput = z.infer<typeof bookingSchema>;
 
 export const profileSchema = z.object({

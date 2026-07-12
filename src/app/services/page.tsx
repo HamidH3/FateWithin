@@ -4,7 +4,7 @@ import { HowItWorks } from "@/components/home/HowItWorks";
 import { DisclaimerBox } from "@/components/DisclaimerBox";
 import { ButtonLink } from "@/components/ui/Button";
 import { priceLabel } from "@/lib/currency";
-import { READING_PRICE_PENCE, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/constants";
+import { READING_PRICE_PENCE, CONTACT_EMAIL } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -43,8 +43,6 @@ export default function ServicesPage() {
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-bronze hover:underline">
               {CONTACT_EMAIL}
             </a>
-            <span className="mx-2 text-charcoal/30">·</span>
-            <span className="text-muted">{CONTACT_PHONE}</span>
           </p>
         </div>
       </section>

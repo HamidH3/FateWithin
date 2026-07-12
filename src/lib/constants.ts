@@ -10,8 +10,8 @@ export const SITE_URL =
 export const READING_PRICE_PENCE = 100;
 
 /** Contact placeholders — replace with real details before launch. */
-export const CONTACT_EMAIL = "hello@your-domain.com";
-export const CONTACT_PHONE = "+44 0000 000000";
+export const CONTACT_EMAIL = "fatewithin0@gmail.com";
+// export const CONTACT_PHONE = "+44 0000 000000";
 export const BUSINESS_HOURS = "Monday – Friday, 9:00 – 17:00 (UK time)";
 
 /** Image upload rules (validated on client and server). */

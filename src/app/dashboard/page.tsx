@@ -8,6 +8,7 @@ import { Badge, paymentTone, readingTone, readingLabel } from "@/components/ui/B
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileForm } from "@/components/forms/ProfileForm";
 import { SignOutButton } from "@/components/SignOutButton";
+import { acceptMeetingProposalAction, declineMeetingProposalAction } from "@/actions/orders";
 import { formatGBP } from "@/lib/currency";
 import { formatDate } from "@/lib/utils";
 
@@ -30,13 +31,20 @@ export default async function DashboardPage({
     include: {
       orders: {
         orderBy: { createdAt: "desc" },
-        include: { payment: true, upload: true },
+        include: { payment: true, upload: true, onlineMeeting: true },
       },
     },
   });
   if (!user) redirect("/login");
 
   const hasOpenOrder = user.orders.some((o) => o.readingStatus !== "COMPLETED");
+
+  function formatMeetingDateTime(date: Date | string) {
+    return new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(date));
+  }
 
   return (
     <section className="container-content py-16">
@@ -154,6 +162,39 @@ export default async function DashboardPage({
                         </Badge>
                       </div>
                     </div>
+                    {order.onlineMeeting && (
+                      <div className="mt-4 rounded-lg border border-gold/20 bg-beige/40 p-3 text-xs text-charcoal">
+                        <p className="font-medium">Online meeting</p>
+                        <p className="mt-1">Status: {order.onlineMeeting.status.toLowerCase()}</p>
+                        {order.onlineMeeting.proposedAt && (
+                          <p className="mt-1">
+                            Proposed time: {formatMeetingDateTime(order.onlineMeeting.proposedAt)}
+                          </p>
+                        )}
+                        {order.onlineMeeting.status === "PROPOSED" && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <form action={acceptMeetingProposalAction}>
+                              <input type="hidden" name="orderId" value={order.id} />
+                              <button
+                                type="submit"
+                                className="rounded-full border border-emerald-600 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                              >
+                                Accept proposed time
+                              </button>
+                            </form>
+                            <form action={declineMeetingProposalAction}>
+                              <input type="hidden" name="orderId" value={order.id} />
+                              <button
+                                type="submit"
+                                className="rounded-full border border-rose-600 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                              >
+                                Decline proposed time
+                              </button>
+                            </form>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </Card>
                 </li>
               ))}

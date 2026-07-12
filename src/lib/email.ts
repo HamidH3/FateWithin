@@ -81,6 +81,25 @@ export function sendPaymentConfirmedEmail(to: string, orderId: string) {
   );
 }
 
+export function sendMeetingConfirmedEmail(
+  to: string,
+  orderId: string,
+  meetingTime: string,
+  zoomLink: string
+) {
+  return send(
+    to,
+    "Your Zoom meeting is confirmed",
+    shell(
+      "Meeting confirmed",
+      `<p>Your online meeting for order <strong>${orderId}</strong> is confirmed for <strong>${escapeHtml(meetingTime)}</strong>.</p>
+       <p>Join the meeting using this Zoom link:</p>
+       <p><a href="${zoomLink}" style="color:#9C7B4F">${zoomLink}</a></p>
+       <p>Please keep this link safe and use it at the scheduled time.</p>`
+    )
+  );
+}
+
 export function sendReadingCompletedEmail(to: string, name: string) {
   return send(
     to,

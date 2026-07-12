@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge, paymentTone, readingTone, readingLabel } from "@/components/ui/Badge";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ConfirmPaymentButton, CompleteReadingButton } from "@/components/admin/AdminActionButtons";
+import { confirmMeetingAction, denyMeetingAction, proposeMeetingTimeAction } from "@/actions/admin";
 import { formatGBP } from "@/lib/currency";
 import { formatDate } from "@/lib/utils";
 import { downloadUrl } from "@/lib/download";
@@ -73,8 +74,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: "desc" },
     take: 15,
-    include: { user: { select: { id: true, name: true, email: true } }, payment: true, upload: true },
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+      payment: true,
+      upload: true,
+      onlineMeeting: true,
+    },
   });
+
+  function formatMeetingDateTime(date: Date | string) {
+    return new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(date));
+  }
 
   const stats = [
     { label: "Total users", value: totalUsers },
@@ -173,6 +186,68 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                 )}
               </div>
             </div>
+            {order.onlineMeeting && (
+              <div className="mt-4 rounded-lg border border-gold/20 bg-beige/40 p-3 text-xs text-charcoal">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">Online meeting</span>
+                  <Badge tone={order.onlineMeeting.status === "CONFIRMED" ? "confirmed" : order.onlineMeeting.status === "DENIED" ? "pending" : "neutral"}>
+                    {order.onlineMeeting.status.toLowerCase()}
+                  </Badge>
+                </div>
+                {order.onlineMeeting.requestedAt && (
+                  <p className="mt-2">Requested time: {formatMeetingDateTime(order.onlineMeeting.requestedAt)}</p>
+                )}
+                {order.onlineMeeting.proposedAt && (
+                  <p className="mt-1">Proposed time: {formatMeetingDateTime(order.onlineMeeting.proposedAt)}</p>
+                )}
+                {order.onlineMeeting.status === "PENDING" && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <form action={confirmMeetingAction}>
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <button type="submit" className="rounded-full border border-emerald-600 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
+                        Confirm meeting
+                      </button>
+                    </form>
+                    <form action={denyMeetingAction}>
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <button type="submit" className="rounded-full border border-rose-600 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50">
+                        Deny meeting
+                      </button>
+                    </form>
+                  </div>
+                )}
+                {order.onlineMeeting.status === "PROPOSED" && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <form action={confirmMeetingAction} className="flex items-center gap-2">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <button type="submit" className="rounded-full border border-emerald-600 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
+                        Confirm proposed time
+                      </button>
+                    </form>
+                    <form action={denyMeetingAction} className="flex items-center gap-2">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <button type="submit" className="rounded-full border border-rose-600 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50">
+                        Decline proposed time
+                      </button>
+                    </form>
+                  </div>
+                )}
+                {order.onlineMeeting.status !== "CONFIRMED" && order.onlineMeeting.status !== "DENIED" && (
+                  <form action={proposeMeetingTimeAction} className="mt-3 flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="orderId" value={order.id} />
+                    <input
+                      type="datetime-local"
+                      name="proposedAt"
+                      required
+                      className="rounded-full border border-charcoal/15 bg-white px-3 py-1.5 text-xs"
+                    />
+                    <button type="submit" className="rounded-full border border-charcoal/15 px-3 py-1.5 text-xs font-medium text-charcoal hover:border-bronze hover:text-bronze">
+                      Propose new time
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
           </Card>
         ))}
       </div>

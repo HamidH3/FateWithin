@@ -36,6 +36,13 @@ enum ReadingStatus {
   COMPLETED
 }
 
+enum MeetingStatus {
+  PENDING
+  CONFIRMED
+  DENIED
+  PROPOSED
+}
+
 model User {
   id           String    @id @default(cuid())
   name         String
@@ -75,6 +82,7 @@ model Order {
   readingStatus      ReadingStatus @default(AWAITING_PAYMENT)
   payment            Payment?
   upload             Upload?
+  onlineMeeting      OnlineMeeting?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
@@ -93,6 +101,20 @@ model Payment {
   updatedAt   DateTime      @updatedAt
 
   @@index([status])
+}
+
+model OnlineMeeting {
+  id               String       @id @default(cuid())
+  orderId          String       @unique
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requestedAt      DateTime
+  proposedAt       DateTime?
+  confirmedAt      DateTime?
+  status           MeetingStatus @default(PENDING)
+  customerAccepted Boolean?
+  notes            String?      @db.Text
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 }
 
 model Upload {

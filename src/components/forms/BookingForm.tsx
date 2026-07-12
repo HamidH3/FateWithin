@@ -48,6 +48,7 @@ export function BookingForm({
   const [placedOrder, setPlacedOrder] = useState<{
     id: string;
     method: BookingInput["paymentMethod"];
+    meetingRequestedAt: string | null;
   } | null>(null);
 
   const methods: MethodOption[] = [
@@ -70,11 +71,16 @@ export function BookingForm({
     formState: { errors, isSubmitting },
   } = useForm<BookingInput>({
     resolver: zodResolver(bookingSchema),
-    defaultValues: { paymentMethod: methods[0]?.value ?? "BANK_TRANSFER" },
+    defaultValues: {
+      paymentMethod: methods[0]?.value ?? "BANK_TRANSFER",
+      meetingRequested: false,
+      meetingRequestedAt: "",
+    },
   });
 
   const chosenMethod = watch("paymentMethod");
   const uploadId = watch("uploadId");
+  const meetingRequested = watch("meetingRequested");
 
   async function onSubmit(values: BookingInput) {
     setServerError("");
@@ -115,7 +121,11 @@ export function BookingForm({
       setServerError(data.error ?? "Card payment is unavailable — your order is saved as pending.");
     }
 
-    setPlacedOrder({ id: orderId, method: values.paymentMethod });
+    setPlacedOrder({
+      id: orderId,
+      method: values.paymentMethod,
+      meetingRequestedAt: values.meetingRequested ? values.meetingRequestedAt || null : null,
+    });
     router.refresh();
   }
 
@@ -131,6 +141,12 @@ export function BookingForm({
             Order reference <span className="font-medium text-charcoal">{shortOrderId}</span>.
             Your reading begins once we confirm your payment of {priceLabel(READING_PRICE_PENCE)}.
           </p>
+          {placedOrder.meetingRequestedAt && (
+            <p className="mt-2 text-sm text-muted">
+              Online meeting requested for <span className="font-medium text-charcoal">{new Date(placedOrder.meetingRequestedAt).toLocaleString()}</span>.
+              We’ll review it and confirm or suggest a different time.
+            </p>
+          )}
         </div>
         <ManualPaymentInstructions
           method={placedOrder.method}
@@ -192,6 +208,38 @@ export function BookingForm({
           {errors.disclaimerAccepted && (
             <p role="alert" className="text-sm text-red-800">{errors.disclaimerAccepted.message}</p>
           )}
+
+          <div className="rounded-2xl border border-charcoal/10 bg-white p-4">
+            <label className="flex items-start gap-3 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 rounded border-charcoal/30 accent-[#9C7B4F]"
+                {...register("meetingRequested")}
+              />
+              <span>
+                I would like to request an online meeting for this reading.
+              </span>
+            </label>
+            {meetingRequested && (
+              <div className="mt-4">
+                <label htmlFor="meeting-requested-at" className="block text-xs uppercase tracking-[0.2em] text-muted">
+                  Choose a date and time
+                </label>
+                <input
+                  id="meeting-requested-at"
+                  type="datetime-local"
+                  className="mt-2 w-full rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm"
+                  {...register("meetingRequestedAt")}
+                />
+                {errors.meetingRequestedAt && (
+                  <p role="alert" className="mt-2 text-sm text-red-800">{errors.meetingRequestedAt.message}</p>
+                )}
+                <p className="mt-2 text-xs text-muted">
+                  We’ll review your request and either confirm it or suggest a different time.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </fieldset>
 
